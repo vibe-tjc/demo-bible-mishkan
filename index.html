@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>會幕 The Tabernacle</title>
+<style>
+  :root {
+    --bg:      oklch(97% 0.012 80);
+    --surface: oklch(99% 0.005 80);
+    --fg:      oklch(20% 0.02 60);
+    --muted:   oklch(48% 0.015 60);
+    --border:  oklch(89% 0.012 80);
+    --accent:  oklch(58% 0.16 35);
+
+    --paper-2: oklch(94% 0.014 75);
+    --paper-3: oklch(90% 0.016 70);
+
+    --font-display: 'Iowan Old Style', 'Charter', Georgia, 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+    --font-body:    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
+    --font-mono:    ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', Menlo, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.6;
+    font-size: 17px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .container { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+
+  .masthead { padding: 48px 0 40px; border-bottom: 1.5px solid var(--fg); }
+  .eyebrow-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .eyebrow-row .left { display: flex; gap: 24px; }
+  .eyebrow-row .left b { color: var(--fg); font-weight: 500; }
+  h1.masthead-title {
+    font-family: var(--font-display); font-weight: 400;
+    font-size: clamp(72px, 11vw, 156px); letter-spacing: -0.03em;
+    line-height: 0.92; margin: 0;
+  }
+  h1.masthead-title .en {
+    font-style: italic; color: var(--muted); font-size: 0.34em;
+    letter-spacing: -0.005em; margin-left: 0.3em; vertical-align: 0.22em; font-weight: 400;
+  }
+  .standfirst {
+    font-family: var(--font-display); font-size: clamp(20px, 2vw, 26px);
+    line-height: 1.42; color: var(--fg); max-width: 60ch; margin-top: 28px;
+    text-wrap: pretty;
+  }
+  .standfirst em { font-style: italic; color: var(--accent); }
+  .lede-meta {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px;
+    margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--border);
+  }
+  .lede-meta > div {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .lede-meta > div b {
+    display: block; font-family: var(--font-body); font-weight: 500;
+    color: var(--fg); font-size: 15px; text-transform: none; letter-spacing: 0; margin-top: 4px;
+  }
+
+  .scene-section { padding: 56px 0 48px; border-bottom: 1px solid var(--border); }
+  .scene-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 20px; gap: 24px; flex-wrap: wrap;
+  }
+  .scene-title {
+    font-family: var(--font-display); font-size: clamp(28px, 3.4vw, 44px);
+    font-weight: 400; letter-spacing: -0.015em; line-height: 1; margin: 0;
+  }
+  .scene-title em {
+    font-style: italic; color: var(--muted); font-size: 0.55em;
+    margin-left: 0.4em; letter-spacing: -0.005em;
+  }
+  .scene-instructions {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .viewport {
+    position: relative; width: 100%; height: 640px;
+    background: var(--bg);
+    border: 1px solid var(--fg); overflow: hidden;
+    cursor: grab; user-select: none; touch-action: none;
+  }
+  .viewport.is-grabbing { cursor: grabbing; }
+  .viewport canvas { display: block; outline: none; }
+  .scene-controls {
+    position: absolute; top: 18px; right: 18px; display: flex; gap: 0;
+    z-index: 10; background: var(--surface); border: 1px solid var(--fg);
+  }
+  .scene-controls button {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--fg); background: transparent;
+    border: none; border-right: 1px solid var(--fg); padding: 9px 14px;
+    cursor: pointer; transition: background 120ms;
+  }
+  .scene-controls button:last-child { border-right: none; }
+  .scene-controls button:hover { background: var(--bg); }
+  .scene-controls button.is-active { background: var(--fg); color: var(--surface); }
+  .scene-hint {
+    position: absolute; bottom: 18px; left: 18px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted); pointer-events: none;
+    background: oklch(99% 0.005 80 / 0.7); padding: 2px 6px;
+    backdrop-filter: blur(2px);
+  }
+  .scene-hint span { display: inline-block; padding: 0 14px; border-left: 1px solid var(--border); }
+  .scene-hint span:first-child { border-left: none; padding-left: 0; }
+
+  #labels-layer { position: absolute; inset: 0; pointer-events: none; }
+  .three-label {
+    font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--fg); background: var(--surface);
+    border: 1px solid var(--fg); padding: 3px 9px 3px 7px;
+    white-space: nowrap; cursor: pointer; user-select: none;
+    pointer-events: auto;
+    transition: background 120ms, color 120ms, border-color 120ms;
+  }
+  .three-label:hover { background: var(--paper-2); }
+  .three-label .lbl-num { color: var(--muted); margin-right: 7px; font-weight: 500; }
+  .three-label.is-active { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+  .three-label.is-active .lbl-num { color: var(--surface); opacity: 0.75; }
+
+  .loading-msg {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .loading-msg::after { content: ""; display: inline-block; margin-left: 6px; animation: pulse 1.2s steps(4, end) infinite; }
+  @keyframes pulse {
+    0%   { content: ""; }
+    25%  { content: "·"; }
+    50%  { content: "··"; }
+    75%  { content: "···"; }
+    100% { content: ""; }
+  }
+
+  .object-index {
+    margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 0; border-top: 1px solid var(--fg); border-bottom: 1px solid var(--fg);
+  }
+  .object-index a {
+    display: block; padding: 14px 18px; border-right: 1px solid var(--border);
+    text-decoration: none; color: var(--fg); transition: background 120ms;
+  }
+  .object-index a:nth-child(3n) { border-right: none; }
+  .object-index a:nth-child(n+4) { border-top: 1px solid var(--border); }
+  .object-index a:hover { background: var(--surface); }
+  .object-index a .num {
+    display: block; font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.1em; color: var(--muted); margin-bottom: 4px;
+  }
+  .object-index a .name {
+    font-family: var(--font-display); font-size: 18px; letter-spacing: -0.005em;
+  }
+  .object-index a .name em {
+    color: var(--muted); font-style: italic; font-size: 13px;
+    margin-left: 6px; letter-spacing: 0;
+  }
+
+  .details { padding: 56px 0 64px; }
+  .details-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 36px; }
+  .details-header h2 {
+    font-family: var(--font-display); font-size: clamp(36px, 5vw, 64px);
+    font-weight: 400; letter-spacing: -0.025em; line-height: 1; margin: 0;
+  }
+  .details-header h2 em {
+    font-style: italic; color: var(--muted); font-size: 0.42em;
+    margin-left: 0.3em; letter-spacing: -0.005em; vertical-align: 0.2em;
+  }
+  .details-header .kicker {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .detail-card {
+    display: grid; grid-template-columns: 80px 1fr 1fr; gap: 32px; padding: 40px 0;
+    border-top: 1px solid var(--border); transition: background 200ms; scroll-margin-top: 40px;
+  }
+  .detail-card.active { background: var(--surface); border-top-color: var(--accent); }
+  .detail-card:last-of-type { border-bottom: 1px solid var(--border); }
+  .detail-card.active:last-of-type { border-bottom-color: var(--accent); }
+  .card-number {
+    font-family: var(--font-display); font-size: 56px; line-height: 1;
+    color: var(--muted); letter-spacing: -0.02em; font-feature-settings: "lnum";
+  }
+  .detail-card.active .card-number { color: var(--accent); }
+  .card-title h3 {
+    font-family: var(--font-display); font-size: 38px; font-weight: 400;
+    letter-spacing: -0.015em; line-height: 1.05; margin: 0 0 6px 0; text-wrap: pretty;
+  }
+  .card-title h3 em {
+    display: block; font-style: italic; font-size: 0.5em; color: var(--muted);
+    margin-top: 4px; letter-spacing: -0.005em;
+  }
+  .card-title .heb {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em;
+    color: var(--muted); margin-top: 14px; text-transform: uppercase;
+  }
+  .card-body { font-size: 16px; line-height: 1.65; color: var(--fg); }
+  .card-body p { margin: 0 0 14px 0; max-width: 42ch; }
+  .card-body p:last-child { margin-bottom: 0; }
+  .card-body .scripture-quote {
+    font-family: var(--font-display); font-style: italic; font-size: 17px;
+    color: var(--muted); border-left: 2px solid var(--accent);
+    padding-left: 14px; margin: 16px 0; max-width: 42ch;
+  }
+  .card-body dl {
+    display: grid; grid-template-columns: 80px 1fr;
+    column-gap: 16px; row-gap: 8px;
+    margin: 0 0 20px 0; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+  }
+  .card-body dt {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted); padding-top: 3px;
+  }
+  .card-body dd { margin: 0; font-size: 15px; color: var(--fg); line-height: 1.5; }
+  .card-body dd .ref { font-family: var(--font-mono); font-feature-settings: "tnum"; }
+
+  .footer { border-top: 1.5px solid var(--fg); padding: 48px 0 80px; margin-top: 24px; }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 48px; }
+  .footer h4 {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+    margin: 0 0 12px 0; font-weight: 500;
+  }
+  .footer p { font-size: 14px; line-height: 1.6; color: var(--fg); margin: 0; max-width: 42ch; }
+  .footer .credits {
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between;
+  }
+
+  @media (max-width: 900px) {
+    .container { padding: 0 20px; }
+    .viewport { height: 480px; }
+    .lede-meta { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .detail-card { grid-template-columns: 1fr; gap: 16px; }
+    .card-number { font-size: 36px; }
+    .card-title h3 { font-size: 28px; }
+    .object-index { grid-template-columns: repeat(2, 1fr); }
+    .object-index a { border-right: 1px solid var(--border); border-top: none; }
+    .object-index a:nth-child(2n) { border-right: none; }
+    .object-index a:nth-child(n+3) { border-top: 1px solid var(--border); }
+    .footer-grid { grid-template-columns: 1fr; gap: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header class="masthead">
+    <div class="eyebrow-row">
+      <div class="left">
+        <span>EXODUS · <b>25–40</b></span>
+        <span>An Interactive Guide · WebGL Edition</span>
+      </div>
+      <div>Vol. I — Mishkan · 2026/05</div>
+    </div>
+    <h1 class="masthead-title">會幕<span class="en">The Tabernacle</span></h1>
+    <p class="standfirst">摩西在西奈山上得了一個樣式。<em>「他們當為我造聖所，使我可以住在他們中間。」</em>四十年的曠野旅程裡，這座可拆可立的帳幕，是神與祂百姓同行的記號 — 從外院的銅祭壇到至聖所的施恩座，每一件器具都有它的位置與意義。</p>
+    <div class="lede-meta">
+      <div>編<b>Open Design</b></div>
+      <div>譯本<b>和合本</b></div>
+      <div>單位<b>1 肘 ≈ 45 公分</b></div>
+      <div>地<b>Sinai · ca. 1446 BC</b></div>
+    </div>
+  </header>
+
+  <section class="scene-section">
+    <div class="scene-header">
+      <h2 class="scene-title">會幕全景 <em>Procedural 3D View</em></h2>
+      <div class="scene-instructions">Drag to rotate · Scroll to zoom · Click an object</div>
+    </div>
+    <div class="viewport" id="viewport">
+      <div class="loading-msg" id="loadingMsg">Loading scene</div>
+      <div class="scene-controls">
+        <button id="btn-overhead" type="button">Overhead</button>
+        <button id="btn-eyelevel" type="button">Eye level</button>
+        <button id="btn-reset" type="button" class="is-active">Isometric</button>
+      </div>
+      <div class="scene-hint"><span>↻ DRAG</span><span>⊕ SCROLL</span><span>◉ CLICK</span></div>
+    </div>
+
+    <nav class="object-index" id="objectIndex">
+      <a href="#card-outer-court" data-target="outer-court"><span class="num">01</span><span class="name">外院 <em>Outer Court</em></span></a>
+      <a href="#card-bronze-altar" data-target="bronze-altar"><span class="num">02</span><span class="name">銅祭壇 <em>Bronze Altar</em></span></a>
+      <a href="#card-laver" data-target="laver"><span class="num">03</span><span class="name">洗濯盆 <em>Laver</em></span></a>
+      <a href="#card-holy-place" data-target="holy-place"><span class="num">04</span><span class="name">聖所 <em>Holy Place</em></span></a>
+      <a href="#card-showbread-table" data-target="showbread-table"><span class="num">05</span><span class="name">陳設餅桌 <em>Showbread</em></span></a>
+      <a href="#card-menorah" data-target="menorah"><span class="num">06</span><span class="name">金燈臺 <em>Menorah</em></span></a>
+      <a href="#card-incense-altar" data-target="incense-altar"><span class="num">07</span><span class="name">金香壇 <em>Incense</em></span></a>
+      <a href="#card-holy-of-holies" data-target="holy-of-holies"><span class="num">08</span><span class="name">至聖所 <em>Holy of Holies</em></span></a>
+      <a href="#card-ark" data-target="ark"><span class="num">09</span><span class="name">約櫃 <em>Ark</em></span></a>
+    </nav>
+  </section>
+
+  <section class="details">
+    <div class="details-header">
+      <h2>九件器物 <em>Nine Pieces</em></h2>
+      <div class="kicker">尺寸 · 材質 · 經文 · 象徵</div>
+    </div>
+
+    <article class="detail-card" id="card-outer-court" data-id="outer-court">
+      <div class="card-number">01</div>
+      <div class="card-title">
+        <h3>外院 <em>The Outer Court</em></h3>
+        <div class="heb">חצר המשכן · CHATZER HAMISHKAN</div>
+      </div>
+      <div class="card-body">
+        <dl>
+          <dt>經文</dt><dd><span class="ref">出 27:9–19</span>；出 38:9–20</dd>
+          <dt>尺寸</dt><dd>100 × 50 肘（約 45 × 22.5 公尺）</dd>
+          <dt>材質</dt><dd>白色細麻幔子、銅柱六十根、銀鉤、銅座</dd>
+          <dt>象徵</dt><dd>分別為聖；可親近卻有界線</dd>
+        </dl>
+        <p>外院由六十根銅柱撐起白色細麻幔子環繞而成，象徵神的聖潔將百姓的營與祂自己的居所區別開來。</p>
+        <p>唯一的入口在東側中央，闊二十肘，由<strong>藍、紫、朱紅</strong>三色與細麻織成的繡花門簾分別出來 — 顏色就是邀請。</p>
+        <p>任何潔淨的以色列人都可進入外院、獻祭、敬拜，但越過外院進入聖所，必須是祭司的身分。</p>
+      </div>
+    </article>
+
+    <article class="detail-card" id="card-bronze-altar" data-id="bronze-altar">
+      <div class="card-number">02</div>
+      <div class="card-title">
+        <h3>銅祭壇 <em>Bronze Altar of Burnt Offering</em></h3>
+        <div class="heb">מזבח העלה · MIZBACH HA'OLAH</div>
+      </div>
+      <div class="card-body">
+        <dl>
+          <dt>經文</dt><dd><span class="ref">出 27:1–8</span>；出 38:1–7</dd>
+          <dt>尺寸</dt><dd>5 × 5 × 3 肘（約 2.3 × 2.3 × 1.4 公尺）</dd>
+          <dt>材質</dt><dd>皂莢木包銅；四角有「角」；銅網內置</dd>
+          <dt>象徵</dt><dd>代贖；獻祭是親近神的第一步</dd>
+        </dl>
+        <p>進入外院之後第一件遇見的器具，方正立在通往會幕的路上 — 沒有人能繞過它直接進到聖所。</p>
+        <p>四個角是這座祭壇的記號。逃難的人可以抓住壇角尋求庇護（王上 1:50），這姿勢也成為日後贖罪論的圖像。</p>
+        <p class="scripture-quote">「沒有流血，罪就不得赦免了。」</p>
+      </div>
+    </article>
+
+    <article class="detail-card" id="card-laver" data-id="laver">
+      <div class="card-number">03</div>
+      <div class="card-title">
+        <h3>洗濯盆 <em>The Bronze Laver</em></h3>
+        <div class="heb">כיור הנחשת · KIYOR HANECHOSHET</div>
+      </div>
+      <div class="card-body">
+        <dl>
+          <dt>經文</dt><dd><span class="ref">出 30:17–21</span>；出 38:8</dd>
+          <dt>尺寸</dt><dd>聖經未明載大小</dd>
+          <dt>材質</dt><dd>純銅 — 以婦女在會幕門前奉獻的銅鏡熔鑄</dd>
+          <dt>象徵</dt><dd>聖潔；事奉之前的潔淨</dd>
+        </dl>
+        <p>位於銅祭壇與會幕之間，祭司每次進入聖所之前、每次獻祭之前，都必須在這裡洗手洗腳，「免得死亡」。</p>
+        <p>它由婦女們鏡子熔鑄而成 — 那些她們用來修飾自己的鏡子，如今成為祭司面前認識自己的器皿。獻祭的對面，是先看清楚自己。</p>
+      </div>
+    </article>
+
+    <article class="detail-card" id="card-holy-place" data-id="holy-place">
+      <div class="card-number">04</div>
+      <div class="card-title">
+        <h3>聖所 <em>The Holy Place</em></h3>
+        <div class="heb">הקדש · HAKODESH</div>
+      </div>
+      <div class="card-body">
+        <dl>
+          <dt>經文</dt><dd><span class="ref">出 26:1–37</span>；來 9:2</dd>
+          <dt>尺寸</dt><dd>20 × 10 × 10 肘（約 9 × 4.5 × 4.5 公尺）</dd>
+          <dt>材質</dt><dd>皂莢木立板包金、銀座、四層罩棚</dd>
+          <dt>象徵</dt><dd>祭司事奉之處；分別為聖的中間之地</dd>
+        </dl>
+        <p>會幕本體分為前後兩部分，前面這一段就是聖所，由四十八塊立板圍成、立板各坐在銀座上。</p>
+        <p>裡面陳設三件器具：北邊的陳設餅桌、南邊的金燈臺、西邊靠著至聖所幔子的金香壇。</p>
+        <p>只有祭司可以進入聖所。每日早晚祭司會修剪燈臺的油、燒香、更換陳設餅 — 神與人的關係從外院的代贖，進入到聖所裡親密的事奉。</p>
+      </div>
+    </article>
+
+    <article class="detail-card" id="card-showbread-table" data-id="showbread-table">
+      <div class="card-number">05</div>
+      <div class="card-title">
+        <h3>陳設餅桌 <em>Table of Showbread</em></h3>
+        <div class="heb">שלחן · SHULCHAN</div>
+      </div>
+      <div class="card-body">
+        <dl>
+          <dt>經文</dt><dd><span class="ref">出 25:23–30</span>；利 24:5–9</dd>
+          <dt>尺寸</dt><dd>2 × 1 × 1.5 肘（約 90 × 45 × 68 公分）</dd>
+          <dt>材質</dt><dd>皂莢木包純金；金牙邊；四個金環</dd>
+          <dt>象徵</dt><dd>神對十二支派的供應；與神同桌</dd>
+        </dl>
+        <p>放置在聖所北邊。桌上常擺十二個餅，分兩行，每行六個 — 對應以色列的十二支派，每安息日由祭司更換。</p>
+        <p>舊的餅由祭司家中食用。神不只是讓百姓供奉祂，神也與祭司同桌而食。</p>
+      </div>
+    </article>
+
+    <article class="detail-card" id="card-menorah" data-id="menorah">
+      <div class="card-number">06</div>
+      <div class="card-title">
+        <h3>金燈臺 <em>The Golden Menorah</em></h3>
+        <div class="heb">מנורת זהב · MENORAT ZAHAV</div>
+      </div>
+      <div class="card-body">
+        <dl>
+          <dt>經文</dt><dd><span class="ref">出 25:31–40</span>；利 24:1–4</dd>
+          <dt>尺寸</dt><dd>純金一他連得（約 34 公斤）錘成，未指定外形尺寸</dd>
+          <dt>材質</dt><dd>整塊純金錘出 — 不可拼接，不可鑄造</dd>
+          <dt>象徵</dt><dd>神的光；見證；聖靈的七靈</dd>
+        </dl>
+        <p>位於聖所南邊，是聖所裡唯一的光源 — 聖所沒有窗戶。中央一支主幹，左右各分出三支共七燈，每枝飾以杏花、球、花。</p>
+        <p>燈芯以純橄欖油點燃，由亞倫和他的子孫從晚上到早晨整理在耶和華面前，作以色列人永遠的定例。</p>
+        <p class="scripture-quote">「在我面前常常點燈。」</p>
+      </div>
+    </article>
+
+    <article class="detail-card" id="card-incense-altar" data-id="incense-altar">
+      <div class="card-number">07</div>
+      <div class="card-title">
+        <h3>金香壇 <em>Altar of Incense</em></h3>
+        <div class="heb">מזבח הקטרת · MIZBACH HAK'TORET</div>
+      </div>
+      <div class="card-body">
+        <dl>
+          <dt>經文</dt><dd><span class="ref">出 30:1–10</span>；出 37:25–28</dd>
+          <dt>尺寸</dt><dd>1 × 1 × 2 肘（約 45 × 45 × 90 公分）</dd>
+          <dt>材質</dt><dd>皂莢木包純金；四角；金牙邊</dd>
+          <dt>象徵</dt><dd>聖徒的禱告達於神前</dd>
+        </dl>
+        <p>放在聖所最深處，緊貼著區隔至聖所的內幔之外。它不在至聖所裡，但向著至聖所而立 — 香煙會越過幔子進入施恩座之前。</p>
+        <p>每日早晚，當亞倫整理燈臺時，要在這壇上燒馨香料 — 在耶和華面前作世世代代永遠的常香。</p>
+        <p>啟示錄裡，這香被解作「眾聖徒的祈禱」。</p>
+      </div>
+    </article>
+
+    <article class="detail-card" id="card-holy-of-holies" data-id="holy-of-holies">
+      <div class="card-number">08</div>
+      <div class="card-title">
+        <h3>至聖所 <em>The Holy of Holies</em></h3>
+        <div class="heb">קדש הקדשים · KODESH HAKODASHIM</div>
+      </div>
+      <div class="card-body">
+        <dl>
+          <dt>經文</dt><dd><span class="ref">出 26:31–34</span>；利 16;來 9:3</dd>
+          <dt>尺寸</dt><dd>10 × 10 × 10 肘的立方體（約 4.5 公尺見方）</dd>
+          <dt>幔子</dt><dd>藍紫朱紅與細麻織成，繡有基路伯</dd>
+          <dt>象徵</dt><dd>神在地上的居所；神人相會之所</dd>
+        </dl>
+        <p>會幕最深處的立方體 — 唯一一個三邊等長的房間，象徵神完全的同在。一道厚重的幔子將它與聖所隔開。</p>
+        <p>幔上繡的基路伯，是伊甸園東邊把守生命樹之路的同一群守衛。神將祂自己關在了一道布的後面 — 然而就是在這道布的後面，祂應許要與祂的百姓相會。</p>
+        <p>一年中只有一日 — 贖罪日 — 大祭司才能帶著公牛和山羊的血進入這道幔子。其他三百六十四日，這幔子之後是無人之地。</p>
+        <p class="scripture-quote">「耶穌大聲喊叫，氣就斷了。忽然，殿裡的幔子，從上到下裂為兩半。」 <span class="ref">— 可 15:37–38</span></p>
+      </div>
+    </article>
+
+    <article class="detail-card" id="card-ark" data-id="ark">
+      <div class="card-number">09</div>
+      <div class="card-title">
+        <h3>約櫃 與 施恩座 <em>The Ark &amp; Mercy Seat</em></h3>
+        <div class="heb">ארון הברית · ARON HABRIT</div>
+      </div>
+      <div class="card-body">
+        <dl>
+          <dt>經文</dt><dd><span class="ref">出 25:10–22</span>；民 17:10；來 9:4</dd>
+          <dt>尺寸</dt><dd>2.5 × 1.5 × 1.5 肘（約 113 × 68 × 68 公分）</dd>
+          <dt>材質</dt><dd>皂莢木裡外包純金；四角金環；金杠永不抽出</dd>
+          <dt>內藏</dt><dd>兩塊法版、嗎哪罐、亞倫發芽的杖</dd>
+          <dt>象徵</dt><dd>神在地上的寶座；神人相會之所</dd>
+        </dl>
+        <p>至聖所裡唯一的器具。皂莢木做的長方櫃，裡外都包純金，四角有金環、兩根金杠穿入抬扛 — 自製成那日起，金杠永不抽出。</p>
+        <p>櫃的上方是<strong>施恩座</strong>（希伯來文 כפרת kapporeth — 字根是「遮蓋」），與兩個基路伯一塊純金錘成。兩個基路伯臉對臉、翅膀向上遮掩著座位 — 神就在這兩翼之間說話。</p>
+        <p class="scripture-quote">「我要在那裡與你相會，又要從法櫃施恩座上二基路伯中間，和你說我所要吩咐你傳給以色列人的一切事。」 <span class="ref">— 出 25:22</span></p>
+        <p>整座會幕的中心，是這個約一公尺長的金櫃 — 而櫃的中心，是兩塊石頭上面刻的十條誡命。神的同在繞著祂的話語建造。</p>
+      </div>
+    </article>
+
+  </section>
+
+  <footer class="footer">
+    <div class="footer-grid">
+      <div>
+        <h4>關於本指南</h4>
+        <p>本互動指南依據《出埃及記》第 25 至 40 章對會幕的描寫繪製。三維場景以 Three.js 程序化建模，1 單位 = 1 肘（約 45 公分），按比例呈現各器物相對位置，為示意性視覺說明，並非考古重建。</p>
+      </div>
+      <div>
+        <h4>主要參考經文</h4>
+        <p>出 25–31<br>出 35–40<br>利 16<br>來 9</p>
+      </div>
+      <div>
+        <h4>譯本</h4>
+        <p>所有中文經文引用採用《和合本》。希伯來原文音譯依《Strong's Hebrew Lexicon》。</p>
+      </div>
+    </div>
+    <div class="credits">
+      <span>Set in Iowan Old Style &amp; San Francisco · Rendered with Three.js r169</span>
+      <span>Drag · Scroll · Click — 2026</span>
+    </div>
+  </footer>
+
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const COL = {
+  bg: 0xf5efe2, ground: 0xe9dcc1, linen: 0xf4ead4,
+  wood: 0x7a6243, woodDk: 0x5f4a30,
+  bronze: 0x9a7a4e, bronzeDk: 0x6b502f,
+  gold: 0xd4ad5e, goldHi: 0xe9c97c,
+  veil: 0x8a3a2a, veilDk: 0x66291d,
+  bread: 0xc99962, flame: 0xff9a3c, flameHot: 0xffcd66,
+  smoke: 0xe5d9b8,
+};
+
+const viewport = document.getElementById('viewport');
+const loadingMsg = document.getElementById('loadingMsg');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(COL.bg);
+scene.fog = new THREE.Fog(COL.bg, 90, 220);
+
+const camera = new THREE.PerspectiveCamera(30, viewport.clientWidth / viewport.clientHeight, 0.5, 500);
+const CAM_INITIAL = new THREE.Vector3(58, 42, 50);
+const TARGET_INITIAL = new THREE.Vector3(-12, 4, 0);
+camera.position.copy(CAM_INITIAL);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+viewport.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(viewport.clientWidth, viewport.clientHeight);
+const labelLayer = labelRenderer.domElement;
+labelLayer.id = 'labels-layer';
+labelLayer.style.position = 'absolute';
+labelLayer.style.inset = '0';
+labelLayer.style.pointerEvents = 'none';
+viewport.appendChild(labelLayer);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 18;
+controls.maxDistance = 160;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.target.copy(TARGET_INITIAL);
+
+const hemi = new THREE.HemisphereLight(0xfff2d0, 0xd9c9a8, 0.45);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d6, 1.0);
+sun.position.set(38, 55, 25);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const s = sun.shadow.camera;
+s.left = -80; s.right = 80; s.top = 60; s.bottom = -60;
+s.near = 0.5; s.far = 200;
+sun.shadow.bias = -0.0005;
+sun.shadow.radius = 4;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xc8ddee, 0.18);
+fill.position.set(-30, 30, -20);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffd9a8, 0.25);
+rim.position.set(-25, 15, 30);
+scene.add(rim);
+
+const matGround = new THREE.MeshStandardMaterial({ color: COL.ground, roughness: 1.0 });
+const matLinen = new THREE.MeshStandardMaterial({ color: COL.linen, roughness: 0.9 });
+const matWood = new THREE.MeshStandardMaterial({ color: COL.wood, roughness: 0.8 });
+const matBronze = new THREE.MeshStandardMaterial({ color: COL.bronze, metalness: 0.55, roughness: 0.45 });
+const matBronzeDk = new THREE.MeshStandardMaterial({ color: COL.bronzeDk, metalness: 0.55, roughness: 0.5 });
+const matGold = new THREE.MeshStandardMaterial({ color: COL.gold, metalness: 0.8, roughness: 0.32 });
+const matGoldHi = new THREE.MeshStandardMaterial({ color: COL.goldHi, metalness: 0.85, roughness: 0.25 });
+const matGoldWall = new THREE.MeshStandardMaterial({
+  color: COL.gold, metalness: 0.55, roughness: 0.45,
+  transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false
+});
+const matVeil = new THREE.MeshStandardMaterial({
+  color: COL.veil, roughness: 0.95,
+  transparent: true, opacity: 0.7, side: THREE.DoubleSide
+});
+const matBread = new THREE.MeshStandardMaterial({ color: COL.bread, roughness: 0.75 });
+const matSmoke = new THREE.MeshBasicMaterial({ color: COL.smoke, transparent: true, opacity: 0.18, depthWrite: false });
+const matFlame = new THREE.MeshStandardMaterial({
+  color: COL.flame, emissive: COL.flameHot, emissiveIntensity: 0.9, roughness: 0.4
+});
+
+{
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#e9dcc1'; ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1200; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, v = Math.random();
+    ctx.fillStyle = v < 0.5
+      ? `rgba(180, 160, 120, ${v * 0.25})`
+      : `rgba(140, 120, 90, ${(v - 0.5) * 0.18})`;
+    ctx.fillRect(x, y, 1.2, 1.2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 8);
+  matGround.map = tex; matGround.needsUpdate = true;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 160), matGround);
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.01;
+  ground.receiveShadow = true;
+  scene.add(ground);
+}
+
+const selectables = [];
+
+function buildOuterCourt() {
+  const g = new THREE.Group();
+  const H = 3, t = 0.15;
+  const mkCurtain = (w, d, x, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), matLinen);
+    m.position.set(x, H / 2, z);
+    m.castShadow = true; m.receiveShadow = true;
+    return m;
+  };
+  g.add(mkCurtain(100, t, 0, 25));
+  g.add(mkCurtain(100, t, 0, -25));
+  g.add(mkCurtain(t, 50, -50, 0));
+  g.add(mkCurtain(t, 15, 50, 17.5));
+  g.add(mkCurtain(t, 15, 50, -17.5));
+  const pillarGeom = new THREE.CylinderGeometry(0.22, 0.22, H + 0.3, 8);
+  const capGeom = new THREE.SphereGeometry(0.32, 12, 8);
+  const placePillar = (x, z) => {
+    const p = new THREE.Mesh(pillarGeom, matBronze);
+    p.position.set(x, (H + 0.3) / 2, z); p.castShadow = true; g.add(p);
+    const cap = new THREE.Mesh(capGeom, matGoldHi);
+    cap.position.set(x, H + 0.35, z); g.add(cap);
+  };
+  for (let i = 0; i <= 20; i++) { const x = -50 + i * 5; placePillar(x, 25); placePillar(x, -25); }
+  for (let i = 1; i < 10; i++)  { const z = -25 + i * 5; placePillar(-50, z); placePillar(50, z); }
+  const gate = new THREE.Mesh(new THREE.BoxGeometry(t, H, 20), matVeil);
+  gate.position.set(50, H / 2, 0);
+  g.add(gate);
+  return g;
+}
+
+function buildBronzeAltar() {
+  const g = new THREE.Group();
+  const W = 5, H = 3, D = 5;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), matBronze);
+  body.position.y = H / 2; body.castShadow = true; body.receiveShadow = true;
+  g.add(body);
+  const hornGeom = new THREE.CylinderGeometry(0.18, 0.42, 0.9, 6);
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => {
+    const h = new THREE.Mesh(hornGeom, matBronzeDk);
+    h.position.set(sx * (W / 2 - 0.42), H + 0.45, sz * (D / 2 - 0.42));
+    h.castShadow = true; g.add(h);
+  });
+  const ledge = new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, 0.18, D + 0.3), matBronzeDk);
+  ledge.position.y = H * 0.5; g.add(ledge);
+  const poleGeom = new THREE.CylinderGeometry(0.12, 0.12, 9, 8);
+  [-1, 1].forEach(sz => {
+    const pole = new THREE.Mesh(poleGeom, matWood);
+    pole.position.set(0, H * 0.55, sz * (D / 2 + 0.28));
+    pole.rotation.z = Math.PI / 2; pole.castShadow = true; g.add(pole);
+  });
+  const ember = new THREE.Mesh(
+    new THREE.BoxGeometry(W * 0.7, 0.08, D * 0.7),
+    new THREE.MeshStandardMaterial({ color: 0x4a2418, emissive: 0xc04020, emissiveIntensity: 0.7, roughness: 0.9 })
+  );
+  ember.position.y = H + 0.04; g.add(ember);
+  for (let i = 0; i < 4; i++) {
+    const wisp = new THREE.Mesh(new THREE.SphereGeometry(0.5 + i * 0.18, 12, 10), matSmoke);
+    wisp.position.set((Math.random() - 0.5) * 1.5, H + 0.8 + i * 0.9, (Math.random() - 0.5) * 1.5);
+    g.add(wisp);
+  }
+  g.position.set(25, 0, 0);
+  return g;
+}
+
+function buildLaver() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.95, 0.5, 20), matBronzeDk);
+  base.position.y = 0.25; base.castShadow = true; base.receiveShadow = true; g.add(base);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 1.3, 14), matBronze);
+  stem.position.y = 1.15; stem.castShadow = true; g.add(stem);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 8, 24), matGoldHi);
+  ring.rotation.x = Math.PI / 2; ring.position.y = 1.7; g.add(ring);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.0, 1.1, 28), matBronze);
+  bowl.position.y = 2.4; bowl.castShadow = true; bowl.receiveShadow = true; g.add(bowl);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.07, 10, 28), matBronzeDk);
+  lip.rotation.x = Math.PI / 2; lip.position.y = 2.95; g.add(lip);
+  const water = new THREE.Mesh(
+    new THREE.CircleGeometry(1.27, 28),
+    new THREE.MeshStandardMaterial({ color: 0x8fb0bc, roughness: 0.3, metalness: 0.4, transparent: true, opacity: 0.85 })
+  );
+  water.rotation.x = -Math.PI / 2; water.position.y = 2.83; g.add(water);
+  g.position.set(8, 0, 0);
+  return g;
+}
+
+function buildTabernacleShell() {
+  const g = new THREE.Group();
+  const WALL_H = 10, WALL_T = 0.4;
+  const west = new THREE.Mesh(new THREE.BoxGeometry(WALL_T, WALL_H, 10), matGoldWall);
+  west.position.set(-40, WALL_H / 2, 0); g.add(west);
+  const north = new THREE.Mesh(new THREE.BoxGeometry(30, WALL_H, WALL_T), matGoldWall);
+  north.position.set(-25, WALL_H / 2, 5); g.add(north);
+  const south = north.clone(); south.position.z = -5; g.add(south);
+  const matSilver = new THREE.MeshStandardMaterial({ color: 0xbfbcb0, metalness: 0.4, roughness: 0.5 });
+  const sockW = new THREE.Mesh(new THREE.BoxGeometry(WALL_T + 0.2, 0.4, 10), matSilver);
+  sockW.position.set(-40, 0.2, 0); g.add(sockW);
+  const sockN = new THREE.Mesh(new THREE.BoxGeometry(30, 0.4, WALL_T + 0.2), matSilver);
+  sockN.position.set(-25, 0.2, 5); g.add(sockN);
+  const sockS = sockN.clone(); sockS.position.z = -5; g.add(sockS);
+  const beamMat = new THREE.MeshStandardMaterial({ color: COL.woodDk, roughness: 0.85, transparent: true, opacity: 0.5 });
+  for (let x = -38; x < -10; x += 2.5) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 10), beamMat);
+    beam.position.set(x, WALL_H + 0.05, 0); g.add(beam);
+  }
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(30, 0.25, 0.25), beamMat);
+  ridge.position.set(-25, WALL_H + 0.18, 0); g.add(ridge);
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(30, 0.1, 10),
+    new THREE.MeshStandardMaterial({ color: COL.woodDk, roughness: 0.85 })
+  );
+  floor.position.set(-25, 0.05, 0); floor.receiveShadow = true; g.add(floor);
+  return g;
+}
+
+function buildHolyPlaceEntrance() {
+  const g = new THREE.Group(); const H = 10;
+  const veil = new THREE.Mesh(new THREE.BoxGeometry(0.18, H, 10), matVeil);
+  veil.position.set(-10, H / 2, 0); g.add(veil);
+  const pillarGeom = new THREE.CylinderGeometry(0.28, 0.28, H + 0.5, 10);
+  for (let i = 0; i < 5; i++) {
+    const z = -5 + (i + 0.5) * 2;
+    const p = new THREE.Mesh(pillarGeom, matGoldHi);
+    p.position.set(-10, (H + 0.5) / 2, z); p.castShadow = true; g.add(p);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 8), matGoldHi);
+    cap.position.set(-10, H + 0.55, z); g.add(cap);
+  }
+  return g;
+}
+
+function buildInnerVeil() {
+  const g = new THREE.Group(); const H = 10;
+  const veil = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, H, 10),
+    new THREE.MeshStandardMaterial({ color: COL.veilDk, roughness: 0.95, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+  );
+  veil.position.set(-30, H / 2, 0); g.add(veil);
+  const pillarGeom = new THREE.CylinderGeometry(0.3, 0.3, H + 0.6, 10);
+  for (let i = 0; i < 4; i++) {
+    const z = -5 + (i + 0.5) * (10 / 4);
+    const p = new THREE.Mesh(pillarGeom, matGold);
+    p.position.set(-30, (H + 0.6) / 2, z); p.castShadow = true; g.add(p);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 8), matGoldHi);
+    cap.position.set(-30, H + 0.7, z); g.add(cap);
+  }
+  return g;
+}
+
+function buildShowbreadTable() {
+  const g = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2, 0.15, 1), matGold);
+  top.position.y = 1.5; top.castShadow = true; top.receiveShadow = true; g.add(top);
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 1.1), matGoldHi);
+  crown.position.y = 1.6; g.add(crown);
+  const legGeom = new THREE.BoxGeometry(0.13, 1.5, 0.13);
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => {
+    const leg = new THREE.Mesh(legGeom, matGold);
+    leg.position.set(sx * 0.87, 0.75, sz * 0.4); leg.castShadow = true; g.add(leg);
+  });
+  const stretch = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.08, 0.08), matGoldHi);
+  stretch.position.set(0, 0.5, 0); g.add(stretch);
+  const loafGeom = new THREE.BoxGeometry(0.32, 0.13, 0.55);
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < 6; i++) {
+      const loaf = new THREE.Mesh(loafGeom, matBread);
+      loaf.position.set(-0.78 + (row * 0.4), 1.64 + i * 0.135, 0);
+      loaf.rotation.y = (Math.random() - 0.5) * 0.06;
+      loaf.castShadow = true; g.add(loaf);
+    }
+  }
+  const dishGeom = new THREE.CylinderGeometry(0.18, 0.16, 0.1, 14);
+  [-0.4, 0.4].forEach(zp => {
+    const dish = new THREE.Mesh(dishGeom, matGoldHi);
+    dish.position.set(0.6, 1.61, zp); g.add(dish);
+  });
+  g.position.set(-20, 0, 3);
+  return g;
+}
+
+function buildMenorah() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 0.4, 16), matGold);
+  base.position.y = 0.2; base.castShadow = true; base.receiveShadow = true; g.add(base);
+  const baseRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 8, 24), matGoldHi);
+  baseRing.rotation.x = Math.PI / 2; baseRing.position.y = 0.4; g.add(baseRing);
+  const TRUNK_TOP = 3.4;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, TRUNK_TOP - 0.4, 10), matGold);
+  trunk.position.y = (TRUNK_TOP - 0.4) / 2 + 0.4; trunk.castShadow = true; g.add(trunk);
+  const knopGeom = new THREE.SphereGeometry(0.13, 12, 10);
+  [0.9, 1.5, 2.1, 2.7].forEach(y => {
+    const k = new THREE.Mesh(knopGeom, matGoldHi); k.position.y = y; g.add(k);
+  });
+  const armRadius = 0.05;
+  const ARM_PEAK_Y = TRUNK_TOP - 0.05;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const armStartY = 0.9 + i * 0.55;
+      const armWidth = 0.95 + i * 0.55;
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(0, armStartY, 0),
+        new THREE.Vector3(side * armWidth * 0.55, armStartY + (ARM_PEAK_Y - armStartY) * 0.2, 0),
+        new THREE.Vector3(side * armWidth, ARM_PEAK_Y, 0)
+      );
+      const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, armRadius, 10), matGold);
+      arm.castShadow = true; g.add(arm);
+      const midPt = curve.getPoint(0.5);
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), matGoldHi);
+      flower.position.copy(midPt); g.add(flower);
+    }
+  }
+  const lampGeom = new THREE.CylinderGeometry(0.15, 0.1, 0.22, 14);
+  const flameGeom = new THREE.ConeGeometry(0.09, 0.28, 10);
+  const lampXs = [0];
+  for (let i = 0; i < 3; i++) { const w = 0.95 + i * 0.55; lampXs.push(w); lampXs.push(-w); }
+  lampXs.forEach(x => {
+    const cup = new THREE.Mesh(lampGeom, matGoldHi);
+    cup.position.set(x, ARM_PEAK_Y + 0.11, 0); cup.castShadow = true; g.add(cup);
+    const flame = new THREE.Mesh(flameGeom, matFlame);
+    flame.position.set(x, ARM_PEAK_Y + 0.36, 0); g.add(flame);
+    const light = new THREE.PointLight(0xffb060, 0.4, 4, 2);
+    light.position.set(x, ARM_PEAK_Y + 0.36, 0); g.add(light);
+  });
+  g.position.set(-20, 0, -3);
+  return g;
+}
+
+function buildIncenseAltar() {
+  const g = new THREE.Group();
+  const W = 1, H = 2, D = 1;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), matGold);
+  body.position.y = H / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, 0.06, D + 0.1), matGoldHi);
+  crown.position.y = H + 0.03; g.add(crown);
+  const hornGeom = new THREE.CylinderGeometry(0.06, 0.13, 0.32, 6);
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => {
+    const h = new THREE.Mesh(hornGeom, matGoldHi);
+    h.position.set(sx * (W / 2 - 0.13), H + 0.22, sz * (D / 2 - 0.13));
+    h.castShadow = true; g.add(h);
+  });
+  const pan = new THREE.Mesh(
+    new THREE.BoxGeometry(W * 0.7, 0.04, D * 0.7),
+    new THREE.MeshStandardMaterial({ color: 0x3a2a1c, emissive: 0xc24a20, emissiveIntensity: 0.4, roughness: 0.9 })
+  );
+  pan.position.y = H + 0.08; g.add(pan);
+  for (let i = 0; i < 5; i++) {
+    const wisp = new THREE.Mesh(new THREE.SphereGeometry(0.18 + i * 0.06, 10, 8), matSmoke);
+    wisp.position.set((Math.random() - 0.5) * 0.3, H + 0.3 + i * 0.5, (Math.random() - 0.5) * 0.3);
+    g.add(wisp);
+  }
+  const poleGeom = new THREE.CylinderGeometry(0.05, 0.05, 3.5, 8);
+  [-1, 1].forEach(sz => {
+    const pole = new THREE.Mesh(poleGeom, matGold);
+    pole.position.set(0, H * 0.55, sz * (D / 2 + 0.13));
+    pole.rotation.z = Math.PI / 2; g.add(pole);
+  });
+  g.position.set(-27, 0, 0);
+  return g;
+}
+
+function buildCherub(facingDir) {
+  const c = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.5, 0.18), matGoldHi);
+  body.position.y = 0.25; body.castShadow = true; c.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), matGoldHi);
+  head.position.y = 0.6; head.castShadow = true; c.add(head);
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, 0);
+  wingShape.quadraticCurveTo(0.15, 0.7, 0.95, 0.85);
+  wingShape.quadraticCurveTo(1.05, 0.7, 0.95, 0.5);
+  wingShape.quadraticCurveTo(0.5, 0.35, 0.1, 0.1);
+  wingShape.lineTo(0, 0);
+  const wingGeom = new THREE.ExtrudeGeometry(wingShape, { depth: 0.025, bevelEnabled: false, curveSegments: 8 });
+  wingGeom.translate(0, 0, -0.0125);
+  const wingL = new THREE.Mesh(wingGeom, matGoldHi);
+  wingL.position.set(0.05, 0.35, 0.08); wingL.castShadow = true; c.add(wingL);
+  const wingR = new THREE.Mesh(wingGeom, matGoldHi);
+  wingR.position.set(0.05, 0.35, -0.08); wingR.castShadow = true; c.add(wingR);
+  if (facingDir === -1) c.scale.x = -1;
+  return c;
+}
+
+function buildArk() {
+  const g = new THREE.Group();
+  const W = 2.5, H = 1.5, D = 1.5;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), matGold);
+  body.position.y = H / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.08, D + 0.12), matGoldHi);
+  crown.position.y = H + 0.04; g.add(crown);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(W, 0.12, D), matGoldHi);
+  seat.position.y = H + 0.14; seat.castShadow = true; g.add(seat);
+  const ringGeom = new THREE.TorusGeometry(0.1, 0.025, 8, 16);
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => {
+    const ring = new THREE.Mesh(ringGeom, matGoldHi);
+    ring.position.set(sx * (W / 2 + 0.04), H * 0.5, sz * (D / 2 + 0.05));
+    ring.rotation.y = Math.PI / 2; g.add(ring);
+  });
+  const poleGeom = new THREE.CylinderGeometry(0.075, 0.075, 5.5, 10);
+  [-1, 1].forEach(sz => {
+    const pole = new THREE.Mesh(poleGeom, matGoldHi);
+    pole.position.set(0, H * 0.5, sz * (D / 2 + 0.13));
+    pole.rotation.z = Math.PI / 2; pole.castShadow = true; g.add(pole);
+  });
+  const cherubA = buildCherub(+1);
+  cherubA.position.set(-W / 2 + 0.3, H + 0.2, 0); g.add(cherubA);
+  const cherubB = buildCherub(-1);
+  cherubB.position.set(W / 2 - 0.3, H + 0.2, 0); g.add(cherubB);
+  const shekinah = new THREE.PointLight(0xffcc66, 0.6, 8, 1.5);
+  shekinah.position.set(0, H + 1.4, 0); g.add(shekinah);
+  g.position.set(-35, 0, 0);
+  return g;
+}
+
+scene.add(buildTabernacleShell());
+
+function registerObject(id, group, labelText, labelOffset) {
+  group.userData.id = id;
+  group.traverse(o => {
+    if (o.isMesh) {
+      o.userData.id = id;
+      if (!o.material.transparent) o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  scene.add(group);
+  selectables.push(group);
+  const div = document.createElement('div');
+  div.className = 'three-label';
+  div.dataset.id = id;
+  div.innerHTML = labelText;
+  div.addEventListener('click', e => {
+    e.stopPropagation();
+    selectObject(id, { focus: true, scroll: true });
+  });
+  const label = new CSS2DObject(div);
+  if (labelOffset) {
+    label.position.copy(labelOffset);
+  } else {
+    const box = new THREE.Box3().setFromObject(group);
+    const ctr = box.getCenter(new THREE.Vector3());
+    label.position.set(ctr.x, box.max.y + 1.2, ctr.z);
+  }
+  scene.add(label);
+  group.userData.label = label;
+  group.userData.labelDiv = div;
+}
+
+registerObject('outer-court',     buildOuterCourt(),         '<span class="lbl-num">01</span>外院', new THREE.Vector3(50, 5, 0));
+registerObject('bronze-altar',    buildBronzeAltar(),        '<span class="lbl-num">02</span>銅祭壇');
+registerObject('laver',           buildLaver(),              '<span class="lbl-num">03</span>洗濯盆');
+registerObject('holy-place',      buildHolyPlaceEntrance(),  '<span class="lbl-num">04</span>聖所 · 門', new THREE.Vector3(-10, 12, 0));
+registerObject('showbread-table', buildShowbreadTable(),     '<span class="lbl-num">05</span>陳設餅桌');
+registerObject('menorah',         buildMenorah(),            '<span class="lbl-num">06</span>金燈臺');
+registerObject('incense-altar',   buildIncenseAltar(),       '<span class="lbl-num">07</span>金香壇');
+registerObject('holy-of-holies',  buildInnerVeil(),          '<span class="lbl-num">08</span>至聖所 · 幔', new THREE.Vector3(-30, 12, 0));
+registerObject('ark',             buildArk(),                '<span class="lbl-num">09</span>約櫃');
+
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let pointerDownT = 0, pointerStart = { x: 0, y: 0 }, pointerMoved = false;
+const canvas = renderer.domElement;
+canvas.style.touchAction = 'none';
+
+function setNDC(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  pointerDownT = performance.now();
+  pointerStart = { x: e.clientX, y: e.clientY };
+  pointerMoved = false;
+  viewport.classList.add('is-grabbing');
+});
+canvas.addEventListener('pointermove', e => {
+  if (Math.abs(e.clientX - pointerStart.x) + Math.abs(e.clientY - pointerStart.y) > 5) pointerMoved = true;
+  setNDC(e.clientX, e.clientY);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(selectables, true);
+  if (hits.length > 0) {
+    canvas.style.cursor = 'pointer';
+    let obj = hits[0].object;
+    while (obj && !obj.userData.id) obj = obj.parent;
+    setHover(obj ? obj.userData.id : null);
+  } else {
+    canvas.style.cursor = '';
+    setHover(null);
+  }
+});
+canvas.addEventListener('pointerup', e => {
+  viewport.classList.remove('is-grabbing');
+  if (pointerMoved) return;
+  if (performance.now() - pointerDownT > 500) return;
+  setNDC(e.clientX, e.clientY);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(selectables, true);
+  if (hits.length > 0) {
+    let obj = hits[0].object;
+    while (obj && !obj.userData.id) obj = obj.parent;
+    if (obj) selectObject(obj.userData.id, { focus: true, scroll: true });
+  }
+});
+canvas.addEventListener('pointerleave', () => {
+  viewport.classList.remove('is-grabbing');
+  setHover(null);
+});
+
+let selectedId = null, hoveredId = null;
+
+function emissiveOf(mat) {
+  if (!mat || Array.isArray(mat)) return null;
+  return mat.emissive || null;
+}
+
+function applyVisual() {
+  selectables.forEach(g => {
+    const isSel = g.userData.id === selectedId;
+    const isHov = g.userData.id === hoveredId && !isSel;
+    g.traverse(o => {
+      if (!o.isMesh) return;
+      const em = emissiveOf(o.material);
+      if (!em) return;
+      if (o.userData._origEm === undefined) {
+        o.userData._origEm = em.getHex();
+        o.userData._origEi = o.material.emissiveIntensity ?? 1;
+      }
+      if (isSel) { em.setHex(0xc66339); o.material.emissiveIntensity = 0.45; }
+      else if (isHov) { em.setHex(0x8a4a25); o.material.emissiveIntensity = 0.25; }
+      else { em.setHex(o.userData._origEm); o.material.emissiveIntensity = o.userData._origEi; }
+    });
+    if (g.userData.labelDiv) g.userData.labelDiv.classList.toggle('is-active', isSel);
+  });
+}
+
+function setHover(id) { if (hoveredId === id) return; hoveredId = id; applyVisual(); }
+
+function selectObject(id, opts = {}) {
+  selectedId = id;
+  applyVisual();
+  document.querySelectorAll('.detail-card').forEach(c => c.classList.toggle('active', c.dataset.id === id));
+  if (opts.focus) focusOn(id);
+  if (opts.scroll) {
+    const card = document.querySelector(`.detail-card[data-id="${id}"]`);
+    if (card) {
+      const top = card.getBoundingClientRect().top + window.pageYOffset - 40;
+      window.scrollTo({ top, behavior: 'smooth' });
+    }
+  }
+}
+
+function focusOn(id) {
+  const g = selectables.find(s => s.userData.id === id);
+  if (!g) return;
+  const box = new THREE.Box3().setFromObject(g);
+  const ctr = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z);
+  const distance = Math.max(14, maxDim * 3.2);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const newPos = ctr.clone().add(dir.multiplyScalar(distance));
+  newPos.y = Math.max(newPos.y, ctr.y + 4);
+  animateCameraTo(newPos, ctr);
+}
+
+let camAnim = null;
+function animateCameraTo(pos, target, dur = 720) {
+  const startPos = camera.position.clone();
+  const startTarget = controls.target.clone();
+  const startTime = performance.now();
+  camAnim = requestAnimationFrame(function step() {
+    const t = Math.min(1, (performance.now() - startTime) / dur);
+    const e = 1 - Math.pow(1 - t, 3);
+    camera.position.lerpVectors(startPos, pos, e);
+    controls.target.lerpVectors(startTarget, target, e);
+    if (t < 1) camAnim = requestAnimationFrame(step);
+  });
+}
+
+const btnReset = document.getElementById('btn-reset');
+const btnOverhead = document.getElementById('btn-overhead');
+const btnEyelevel = document.getElementById('btn-eyelevel');
+[btnReset, btnOverhead, btnEyelevel].forEach(b => {
+  b.addEventListener('click', () => {
+    [btnReset, btnOverhead, btnEyelevel].forEach(x => x.classList.remove('is-active'));
+    b.classList.add('is-active');
+  });
+});
+btnReset.addEventListener('click', () => animateCameraTo(CAM_INITIAL, TARGET_INITIAL));
+btnOverhead.addEventListener('click', () => animateCameraTo(new THREE.Vector3(-12, 95, 0.5), new THREE.Vector3(-12, 0, 0)));
+btnEyelevel.addEventListener('click', () => animateCameraTo(new THREE.Vector3(35, 5, 22), new THREE.Vector3(-15, 4, 0)));
+
+window.addEventListener('keydown', e => {
+  if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+  if (e.key === 'r' || e.key === 'R') btnReset.click();
+});
+
+document.querySelectorAll('.object-index a[data-target]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    selectObject(a.dataset.target, { focus: true, scroll: true });
+  });
+});
+
+const ro = new ResizeObserver(() => {
+  const w = viewport.clientWidth, h = viewport.clientHeight;
+  if (w === 0 || h === 0) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  labelRenderer.setSize(w, h);
+});
+ro.observe(viewport);
+
+let firstFrame = true;
+function tick() {
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+  if (firstFrame) {
+    firstFrame = false;
+    if (loadingMsg) loadingMsg.style.display = 'none';
+  }
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+
+</body>
+</html>
